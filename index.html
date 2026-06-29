@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Group Pick Voting</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; max-width: 800px; }
+    form { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
+    input, select, button { padding: 0.5rem; font-size: 1rem; }
+    .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; }
+    .group { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; }
+    .group h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+    .meta { color: #555; margin-bottom: 0.5rem; }
+    #status { min-height: 1.5rem; margin-bottom: 1rem; font-weight: 600; }
+    ul { margin: 0; padding-left: 1.25rem; }
+  </style>
+</head>
+<body>
+  <h1>Group Pick Voting</h1>
+  <p>12 people can vote. Each group accepts up to 4 members.</p>
+
+  <form id="vote-form">
+    <input id="nickname" type="text" placeholder="Enter nickname" maxlength="30" required />
+    <select id="group" required>
+      <option value="">Pick group</option>
+      <option value="Group 1">Group 1</option>
+      <option value="Group 2">Group 2</option>
+      <option value="Group 3">Group 3</option>
+    </select>
+    <button type="submit">Vote</button>
+  </form>
+
+  <div id="status" aria-live="polite"></div>
+
+  <div class="groups">
+    <section class="group">
+      <h2>Group 1</h2>
+      <div class="meta" id="Group 1-count"></div>
+      <ul id="Group 1-list"></ul>
+    </section>
+    <section class="group">
+      <h2>Group 2</h2>
+      <div class="meta" id="Group 2-count"></div>
+      <ul id="Group 2-list"></ul>
+    </section>
+    <section class="group">
+      <h2>Group 3</h2>
+      <div class="meta" id="Group 3-count"></div>
+      <ul id="Group 3-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    const GROUPS = ["Group 1", "Group 2", "Group 3"];
+    const GROUP_SIZE = 4;
+    const TOTAL_VOTES = 12;
+
+    const voteForm = document.getElementById("vote-form");
+    const nicknameInput = document.getElementById("nickname");
+    const groupSelect = document.getElementById("group");
+    const statusEl = document.getElementById("status");
+
+    const state = GROUPS.reduce((acc, group) => {
+      acc[group] = [];
+      return acc;
+    }, {});
+
+    function allVotes() {
+      return GROUPS.flatMap((group) => state[group]);
+    }
+
+    function render() {
+      GROUPS.forEach((group) => {
+        const listEl = document.getElementById(`${group}-list`);
+        const countEl = document.getElementById(`${group}-count`);
+        const members = state[group];
+
+        listEl.innerHTML = members.map((name) => `<li>${name}</li>`).join("");
+        countEl.textContent = `${members.length}/${GROUP_SIZE} members`;
+      });
+    }
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.style.color = isError ? "#b00020" : "#0a7f2e";
+    }
+
+    voteForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const nickname = nicknameInput.value.trim();
+      const selectedGroup = groupSelect.value;
+
+      if (!nickname || !selectedGroup) {
+        setStatus("Please enter a nickname and choose a group.", true);
+        return;
+      }
+
+      if (allVotes().length >= TOTAL_VOTES) {
+        setStatus("Voting is full (12/12).", true);
+        return;
+      }
+
+      if (allVotes().some((name) => name.toLowerCase() === nickname.toLowerCase())) {
+        setStatus("This nickname already voted.", true);
+        return;
+      }
+
+      if (state[selectedGroup].length >= GROUP_SIZE) {
+        setStatus(`${selectedGroup} is already full.`, true);
+        return;
+      }
+
+      state[selectedGroup].push(nickname);
+      render();
+      setStatus(`${nickname} joined ${selectedGroup}. Live update complete.`);
+      voteForm.reset();
+      nicknameInput.focus();
+    });
+
+    render();
+  </script>
+</body>
+</html>
